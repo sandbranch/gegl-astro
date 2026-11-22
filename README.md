@@ -5,10 +5,12 @@ gradient removal, star mask, star reduction, star colour and astro
 stretches, as editable (non-destructive) filters under
 **Filters > Astronomy**.
 
-**Status: in progress.** Working: `astro:background` (Remove Sky
-Background, first version), `astro:stretch` (Astro Stretch: GHS and
+**Status: first version (0.1.0).** Five filters: `astro:background`
+(Remove Sky Background), `astro:stretch` (Astro Stretch: GHS and
 arcsinh), `astro:star-mask` (Star Mask), `astro:star-reduce` (Reduce
-Stars) and `astro:star-color` (Star Colour). The others are designed in [PLAN.md](PLAN.md) and being built. The
+Stars) and `astro:star-color` (Star Colour), tested on synthetic and
+real images and in GIMP's window. More (star rounding, user sample
+points) is planned in [PLAN.md](PLAN.md). The
 research behind it (Georg Hennig's GIMP 2 astronomy plug-ins, Siril,
 the methods, licences, patents) is in [docs/research.md](docs/research.md).
 
