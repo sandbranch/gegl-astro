@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gegl-astro: astrophotography filters for GIMP 3 (work in progress)</title>
+<meta name="description" content="GEGL operations for astrophotography in GIMP 3: remove sky background, generalised hyperbolic and arcsinh stretch, star mask, reduce stars, star colour. Work in progress, first version 0.1.0.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="gegl-astro: astrophotography filters for GIMP 3">
+<meta property="og:description" content="Sky gradient removal, GHS and arcsinh stretch, star mask, star reduction and star colour as editable filters under Filters > Astronomy. Work in progress.">
+<meta property="og:url" content="https://sandbranch.github.io/gegl-astro/">
+<meta property="og:image" content="https://sandbranch.github.io/gegl-astro/img/astronomy-menu.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="860">
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="style.css">
+<script>
+  /* white light, if chosen before; set early so the page does not flash */
+  try { if (localStorage.getItem('astro-light') === 'white') document.documentElement.classList.add('white'); } catch (e) {}
+</script>
+</head>
+<body>
+
+<div class="topline">
+  <span>sandbranch / <b>gegl-astro</b></span>
+  <button id="light" type="button" aria-pressed="false">white light</button>
+</div>
+
+<header class="head">
+  <h1>gegl-astro</h1>
+  <p class="lede">Astrophotography finishing tools for GIMP&nbsp;3, as GEGL operations: sky
+  gradient removal, star mask, star reduction, star colour and astro stretches,
+  as editable (non&#8209;destructive) filters under <b>Filters&nbsp;&gt;&nbsp;Astronomy</b>.</p>
+  <p class="status"><span class="tag">work in progress</span> First version, 0.1.0.
+  Five filters work and are tested on synthetic and real images and in GIMP's window;
+  more is planned. The binary release is not out yet: for now, <a href="#get">build it from source</a>.</p>
+
+  <figure class="sky">
+<!-- fig:sky -->
+<svg class="fig-sky" viewBox="0 0 960 300" role="img" aria-labelledby="sky-t">
+<title id="sky-t">A drawing of the sample grid: 16 cells along the long side, the cells over a bright nebula crossed out</title>
+<defs><linearGradient id="glow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="glow0"/><stop offset="1" class="glow1"/></linearGradient><radialGradient id="neb"><stop offset="0" class="neb0"/><stop offset="1" class="neb1"/></radialGradient></defs>
+<rect width="960" height="300" fill="url(#glow)"/>
+<ellipse cx="650" cy="130" rx="150" ry="85" fill="url(#neb)"/>
+<circle class="star" cx="103.7" cy="84.3" r="0.60"/>
+<circle class="star" cx="74.3" cy="166.1" r="0.60"/>
+<circle class="star" cx="827.5" cy="84.6" r="0.60"/>
+<circle class="star" cx="811.3" cy="8.0" r="2.78"/>
+<circle class="star" cx="299.9" cy="219.2" r="1.14"/>
+<circle class="star" cx="560.1" cy="201.0" r="1.63"/>
+<circle class="star" cx="730.8" cy="20.6" r="0.60"/>
+<circle class="star" cx="696.3" cy="225.0" r="0.62"/>
+<circle class="star" cx="47.6" cy="14.2" r="1.45"/>
+<circle class="star" cx="911.7" cy="11.1" r="0.66"/>
+<circle class="star" cx="266.7" cy="50.6" r="0.60"/>
+<circle class="star" cx="526.4" cy="41.5" r="0.86"/>
+<circle class="star" cx="418.7" cy="15.8" r="0.60"/>
+<circle class="star" cx="175.5" cy="65.6" r="0.77"/>
+<circle class="star" cx="223.2" cy="153.4" r="0.60"/>
+<circle class="star" cx="146.9" cy="292.5" r="0.60"/>
+<circle class="star" cx="280.6" cy="123.5" r="0.60"/>
+<circle class="star" cx="632.2" cy="243.2" r="2.42"/>
+<circle class="star" cx="673.1" cy="11.1" r="1.24"/>
+<circle class="star" cx="691.7" cy="100.1" r="0.60"/>
+<circle class="star" cx="569.7" cy="276.2" r="1.47"/>
+<circle class="star" cx="784.6" cy="260.6" r="0.60"/>
+<circle class="star" cx="851.0" cy="53.0" r="0.64"/>
+<circle class="star" cx="596.2" cy="30.8" r="1.06"/>
+<circle class="star" cx="147.4" cy="254.0" r="0.78"/>
+<circle class="star" cx="22.3" cy="79.9" r="0.62"/>
+<circle class="star" cx="494.2" cy="176.3" r="2.60"/>
+<circle class="star" cx="133.3" cy="55.6" r="0.65"/>
+<circle class="star" cx="510.2" cy="176.2" r="0.97"/>
+<circle class="star" cx="837.9" cy="81.1" r="0.60"/>
+<circle class="star" cx="233.5" cy="68.6" r="0.60"/>
+<circle class="star" cx="718.3" cy="163.3" r="0.60"/>
+<circle class="star" cx="100.8" cy="197.2" r="0.60"/>
+<circle class="star" cx="698.7" cy="263.5" r="0.63"/>
+<circle class="star" cx="363.3" cy="246.7" r="0.87"/>
+<circle class="star" cx="64.1" cy="56.8" r="0.60"/>
+<circle class="star" cx="394.2" cy="88.8" r="0.60"/>
+<circle class="star" cx="462.3" cy="187.5" r="0.60"/>
+<circle class="star" cx="573.6" cy="156.4" r="2.46"/>
+<circle class="star" cx="221.9" cy="205.3" r="1.36"/>
+<circle class="star" cx="45.0" cy="77.2" r="0.61"/>
+<circle class="star" cx="837.8" cy="18.5" r="0.70"/>
+<circle class="star" cx="376.8" cy="290.8" r="0.60"/>
+<circle class="star" cx="334.4" cy="252.7" r="0.61"/>
+<circle class="star" cx="862.0" cy="175.8" r="0.60"/>
+<circle class="star" cx="226.1" cy="151.5" r="0.60"/>
+<circle class="star" cx="646.8" cy="111.9" r="1.68"/>
+<circle class="star" cx="889.6" cy="257.6" r="1.91"/>
+<circle class="star" cx="98.5" cy="260.8" r="0.67"/>
+<circle class="star" cx="700.6" cy="189.1" r="2.45"/>
+<circle class="star" cx="274.5" cy="21.1" r="0.60"/>
+<circle class="star" cx="524.5" cy="209.0" r="0.83"/>
+<circle class="star" cx="299.8" cy="244.8" r="0.60"/>
+<circle class="star" cx="399.4" cy="262.7" r="0.60"/>
+<circle class="star" cx="809.4" cy="34.5" r="0.60"/>
+<circle class="star" cx="650.1" cy="46.2" r="0.60"/>
+<circle class="star" cx="542.4" cy="170.9" r="0.63"/>
+<circle class="star" cx="589.5" cy="236.4" r="1.12"/>
+<circle class="star" cx="417.5" cy="105.5" r="0.62"/>
+<circle class="star" cx="7.0" cy="236.6" r="1.73"/>
+<circle class="star" cx="619.4" cy="265.3" r="0.60"/>
+<circle class="star" cx="743.2" cy="175.8" r="0.76"/>
+<circle class="star" cx="902.2" cy="168.3" r="0.61"/>
+<circle class="star" cx="853.1" cy="66.6" r="1.14"/>
+<circle class="star" cx="131.9" cy="273.8" r="0.60"/>
+<circle class="star" cx="11.5" cy="25.2" r="1.30"/>
+<circle class="star" cx="757.1" cy="224.9" r="0.62"/>
+<circle class="star" cx="363.9" cy="33.2" r="0.60"/>
+<circle class="star" cx="490.8" cy="58.7" r="0.61"/>
+<circle class="star" cx="659.2" cy="247.2" r="2.33"/>
+<circle class="star" cx="644.5" cy="11.8" r="1.45"/>
+<circle class="star" cx="24.3" cy="46.8" r="0.93"/>
+<circle class="star" cx="144.8" cy="220.6" r="0.60"/>
+<circle class="star" cx="683.5" cy="70.5" r="0.60"/>
+<circle class="star" cx="737.5" cy="284.9" r="0.60"/>
+<circle class="star" cx="802.0" cy="152.4" r="0.75"/>
+<circle class="star" cx="782.0" cy="194.4" r="1.54"/>
+<circle class="star" cx="469.8" cy="230.1" r="0.69"/>
+<circle class="star" cx="107.0" cy="69.9" r="0.60"/>
+<circle class="star" cx="637.1" cy="61.1" r="0.60"/>
+<circle class="star" cx="775.3" cy="136.0" r="0.60"/>
+<circle class="star" cx="737.3" cy="132.9" r="0.60"/>
+<circle class="star" cx="193.2" cy="120.0" r="0.60"/>
+<circle class="star" cx="609.2" cy="121.6" r="0.60"/>
+<circle class="star" cx="230.7" cy="204.9" r="0.61"/>
+<circle class="star" cx="180.9" cy="121.4" r="0.60"/>
+<circle class="star" cx="786.9" cy="241.8" r="0.70"/>
+<circle class="star" cx="55.1" cy="257.2" r="0.93"/>
+<circle class="star" cx="688.4" cy="31.5" r="0.60"/>
+<circle class="star" cx="889.1" cy="119.7" r="0.70"/>
+<circle class="star" cx="952.7" cy="131.1" r="0.61"/>
+<circle class="star" cx="545.5" cy="15.8" r="0.60"/>
+<circle class="star" cx="744.9" cy="49.5" r="0.60"/>
+<circle class="star" cx="378.3" cy="288.4" r="0.60"/>
+<circle class="star" cx="52.0" cy="7.2" r="1.06"/>
+<circle class="star" cx="412.7" cy="13.1" r="0.60"/>
+<circle class="star" cx="453.1" cy="294.1" r="1.63"/>
+<circle class="star" cx="770.0" cy="59.1" r="0.60"/>
+<circle class="star" cx="198.2" cy="57.4" r="0.62"/>
+<circle class="star" cx="188.9" cy="284.5" r="0.69"/>
+<circle class="star" cx="558.7" cy="239.9" r="1.28"/>
+<circle class="star" cx="438.0" cy="134.0" r="1.11"/>
+<circle class="star" cx="847.8" cy="265.3" r="0.60"/>
+<circle class="star" cx="275.1" cy="152.8" r="0.68"/>
+<circle class="star" cx="458.9" cy="222.7" r="0.60"/>
+<circle class="star" cx="85.6" cy="210.9" r="0.60"/>
+<circle class="star" cx="67.8" cy="104.5" r="0.65"/>
+<circle class="star" cx="468.4" cy="222.0" r="0.60"/>
+<circle class="star" cx="695.2" cy="211.9" r="2.30"/>
+<circle class="star" cx="177.4" cy="0.4" r="0.64"/>
+<circle class="star" cx="649.8" cy="201.3" r="1.10"/>
+<circle class="star" cx="924.7" cy="90.4" r="0.60"/>
+<circle class="star" cx="254.8" cy="13.1" r="0.65"/>
+<circle class="star" cx="687.0" cy="39.8" r="0.60"/>
+<circle class="star" cx="215.4" cy="215.6" r="0.60"/>
+<circle class="star" cx="577.4" cy="278.8" r="2.54"/>
+<circle class="star" cx="808.3" cy="237.8" r="0.75"/>
+<circle class="star" cx="693.4" cy="225.8" r="0.60"/>
+<circle class="star" cx="201.2" cy="286.7" r="0.64"/>
+<circle class="star" cx="222.6" cy="100.3" r="0.60"/>
+<circle class="star" cx="870.7" cy="174.2" r="0.98"/>
+<circle class="star" cx="253.1" cy="87.3" r="1.54"/>
+<circle class="star" cx="386.9" cy="195.3" r="0.69"/>
+<circle class="star" cx="791.7" cy="155.8" r="0.60"/>
+<circle class="star" cx="679.5" cy="283.9" r="0.61"/>
+<circle class="star" cx="393.6" cy="218.9" r="0.90"/>
+<circle class="star" cx="769.5" cy="174.2" r="0.99"/>
+<circle class="star" cx="663.4" cy="175.8" r="0.60"/>
+<circle class="star" cx="1.4" cy="6.0" r="0.60"/>
+<circle class="star" cx="676.8" cy="85.6" r="0.60"/>
+<circle class="star" cx="352.3" cy="193.7" r="1.00"/>
+<circle class="star" cx="197.2" cy="98.0" r="0.60"/>
+<circle class="star" cx="13.8" cy="67.4" r="0.60"/>
+<circle class="star" cx="412.2" cy="136.7" r="0.60"/>
+<circle class="star" cx="643.6" cy="79.0" r="0.60"/>
+<circle class="star" cx="11.6" cy="291.9" r="0.61"/>
+<circle class="star" cx="444.2" cy="173.2" r="1.03"/>
+<circle class="star" cx="184.5" cy="206.7" r="0.60"/>
+<circle class="star" cx="214.7" cy="195.7" r="0.68"/>
+<circle class="star" cx="638.9" cy="65.2" r="2.39"/>
+<circle class="star" cx="405.2" cy="267.9" r="0.60"/>
+<circle class="star" cx="68.1" cy="115.9" r="0.77"/>
+<circle class="star" cx="376.6" cy="257.7" r="0.79"/>
+<circle class="star" cx="38.7" cy="75.0" r="0.61"/>
+<circle class="star" cx="890.7" cy="103.3" r="0.65"/>
+<circle class="star" cx="418.1" cy="231.5" r="1.91"/>
+<circle class="star" cx="232.6" cy="16.1" r="1.60"/>
+<circle class="star" cx="288.2" cy="266.3" r="0.60"/>
+<circle class="star" cx="240.1" cy="189.7" r="0.60"/>
+<circle class="star" cx="541.9" cy="13.6" r="0.60"/>
+<circle class="star" cx="672.5" cy="158.6" r="1.63"/>
+<circle class="star" cx="312.6" cy="219.2" r="1.26"/>
+<circle class="star" cx="36.6" cy="95.4" r="0.91"/>
+<circle class="star" cx="205.7" cy="69.1" r="0.60"/>
+<circle class="star" cx="233.5" cy="220.0" r="2.01"/>
+<circle class="star" cx="10.5" cy="202.1" r="0.76"/>
+<circle class="star" cx="326.9" cy="293.7" r="0.67"/>
+<circle class="star" cx="882.8" cy="216.3" r="0.62"/>
+<circle class="star" cx="179.3" cy="102.2" r="0.60"/>
+<circle class="star" cx="705.9" cy="3.5" r="0.60"/>
+<circle class="star" cx="550.7" cy="66.4" r="0.70"/>
+<circle class="star" cx="683.4" cy="251.1" r="0.71"/>
+<circle class="star" cx="799.5" cy="148.9" r="1.22"/>
+<circle class="star" cx="719.0" cy="119.0" r="0.76"/>
+<circle class="star" cx="129.7" cy="53.4" r="0.63"/>
+<circle class="star" cx="402.4" cy="9.5" r="0.87"/>
+<circle class="star" cx="620.5" cy="244.2" r="0.60"/>
+<circle class="star" cx="737.2" cy="126.8" r="0.62"/>
+<circle class="star" cx="188.2" cy="42.2" r="0.66"/>
+<circle class="star" cx="501.3" cy="43.7" r="0.67"/>
+<circle class="star" cx="733.0" cy="154.9" r="0.60"/>
+<circle class="star" cx="932.1" cy="236.7" r="0.60"/>
+<circle class="star" cx="790.6" cy="165.9" r="0.66"/>
+<circle class="star" cx="113.5" cy="123.6" r="2.69"/>
+<circle class="star" cx="319.0" cy="124.4" r="0.67"/>
+<circle class="star" cx="88.2" cy="38.9" r="0.60"/>
+<circle class="star" cx="217.4" cy="124.5" r="1.71"/>
+<circle class="star" cx="663.9" cy="298.6" r="0.63"/>
+<circle class="star" cx="478.2" cy="133.3" r="1.77"/>
+<circle class="star" cx="499.9" cy="85.0" r="1.72"/>
+<circle class="star" cx="419.6" cy="173.9" r="1.06"/>
+<circle class="star" cx="932.7" cy="9.0" r="0.60"/>
+<circle class="star" cx="243.7" cy="261.5" r="0.60"/>
+<circle class="star" cx="223.3" cy="251.7" r="0.60"/>
+<circle class="star" cx="847.0" cy="96.5" r="0.60"/>
+<circle class="star" cx="943.1" cy="141.7" r="0.60"/>
+<circle class="star" cx="141.3" cy="107.4" r="1.33"/>
+<circle class="star" cx="76.5" cy="220.3" r="0.70"/>
+<circle class="star" cx="508.0" cy="23.8" r="0.60"/>
+<circle class="star" cx="353.1" cy="23.0" r="0.60"/>
+<circle class="star" cx="507.4" cy="138.1" r="0.72"/>
+<circle class="star" cx="63.9" cy="261.4" r="0.64"/>
+<circle class="star" cx="316.2" cy="185.1" r="0.98"/>
+<circle class="star" cx="839.5" cy="51.9" r="1.08"/>
+<circle class="star" cx="478.9" cy="226.3" r="0.69"/>
+<circle class="star" cx="23.1" cy="85.7" r="1.94"/>
+<circle class="star" cx="598.1" cy="29.5" r="0.60"/>
+<circle class="star" cx="257.0" cy="90.8" r="0.77"/>
+<circle class="star" cx="124.3" cy="132.3" r="1.01"/>
+<circle class="star" cx="607.4" cy="234.7" r="0.60"/>
+<circle class="star" cx="724.2" cy="66.8" r="0.64"/>
+<circle class="star" cx="436.1" cy="267.7" r="0.60"/>
+<circle class="star" cx="6.7" cy="68.8" r="0.60"/>
+<circle class="star" cx="705.2" cy="213.6" r="0.66"/>
+<circle class="star" cx="750.2" cy="89.8" r="0.83"/>
+<circle class="star" cx="47.0" cy="44.7" r="0.60"/>
+<circle class="star" cx="363.8" cy="255.0" r="0.61"/>
+<circle class="star" cx="261.9" cy="24.7" r="0.67"/>
+<circle class="star" cx="195.0" cy="69.0" r="1.89"/>
+<circle class="star" cx="47.7" cy="117.0" r="2.10"/>
+<circle class="star" cx="358.2" cy="4.3" r="1.35"/>
+<circle class="star" cx="903.8" cy="72.2" r="1.07"/>
+<circle class="star" cx="431.2" cy="39.6" r="1.23"/>
+<circle class="star" cx="854.8" cy="275.0" r="0.61"/>
+<circle class="star" cx="434.2" cy="177.5" r="0.60"/>
+<circle class="star" cx="955.2" cy="13.3" r="0.60"/>
+<circle class="star" cx="33.6" cy="212.0" r="0.60"/>
+<circle class="star" cx="377.4" cy="253.3" r="0.67"/>
+<circle class="star" cx="474.2" cy="19.6" r="2.31"/>
+<circle class="star" cx="787.9" cy="69.3" r="0.60"/>
+<circle class="star" cx="150.3" cy="259.1" r="1.57"/>
+<circle class="star" cx="45.7" cy="190.5" r="0.63"/>
+<circle class="star" cx="663.3" cy="238.6" r="0.60"/>
+<circle class="star" cx="554.8" cy="196.3" r="0.61"/>
+<circle class="star" cx="191.0" cy="245.3" r="0.60"/>
+<circle class="star" cx="198.4" cy="255.5" r="2.53"/>
+<circle class="star" cx="660.5" cy="1.5" r="0.60"/>
+<circle class="star" cx="153.2" cy="269.7" r="2.41"/>
+<circle class="star" cx="539.1" cy="76.8" r="0.60"/>
+<circle class="star" cx="46.4" cy="247.8" r="1.97"/>
+<circle class="star" cx="31.3" cy="47.2" r="2.11"/>
+<circle class="star" cx="616.4" cy="64.3" r="0.65"/>
+<circle class="star" cx="620.7" cy="221.5" r="0.96"/>
+<circle class="star" cx="168.3" cy="224.6" r="0.60"/>
+<circle class="star" cx="314.7" cy="101.3" r="1.38"/>
+<circle class="star" cx="239.5" cy="276.8" r="1.80"/>
+<circle class="star" cx="168.4" cy="40.6" r="2.80"/>
+<circle class="star" cx="292.0" cy="164.3" r="0.61"/>
+<circle class="star" cx="424.3" cy="244.5" r="0.82"/>
+<circle class="star" cx="203.5" cy="294.4" r="0.61"/>
+<circle class="star" cx="797.5" cy="60.7" r="0.60"/>
+<circle class="star" cx="186.3" cy="59.6" r="0.66"/>
+<circle class="star" cx="560.0" cy="293.2" r="0.62"/>
+<circle class="star" cx="90.2" cy="182.3" r="0.77"/>
+<circle class="star" cx="865.4" cy="111.6" r="0.62"/>
+<circle class="star" cx="436.5" cy="154.1" r="1.67"/>
+<circle class="star" cx="83.8" cy="13.4" r="0.60"/>
+<circle class="star" cx="148.5" cy="258.2" r="0.60"/>
+<circle class="star" cx="844.5" cy="299.5" r="0.60"/>
+<circle class="star" cx="733.5" cy="137.0" r="0.71"/>
+<circle class="star" cx="62.5" cy="79.5" r="1.91"/>
+<circle class="star" cx="197.5" cy="206.3" r="0.60"/>
+<circle class="star" cx="498.9" cy="4.6" r="0.64"/>
+<circle class="star" cx="723.6" cy="31.0" r="1.44"/>
+<circle class="star" cx="368.2" cy="240.4" r="0.67"/>
+<circle class="star" cx="651.2" cy="4.3" r="0.78"/>
+<circle class="star" cx="848.8" cy="103.8" r="0.62"/>
+<circle class="star" cx="183.6" cy="168.8" r="0.60"/>
+<circle class="star" cx="70.7" cy="281.4" r="0.60"/>
+<circle class="star" cx="407.0" cy="18.3" r="0.60"/>
+<circle class="star" cx="387.2" cy="142.0" r="0.60"/>
+<circle class="star" cx="707.0" cy="116.8" r="1.28"/>
+<circle class="star" cx="15.3" cy="16.1" r="0.88"/>
+<circle class="star" cx="143.9" cy="215.4" r="0.63"/>
+<circle class="star" cx="10.1" cy="38.5" r="0.62"/>
+<circle class="star" cx="766.6" cy="54.0" r="0.61"/>
+<circle class="star" cx="946.5" cy="264.8" r="1.22"/>
+<circle class="star" cx="935.2" cy="38.3" r="1.01"/>
+<circle class="star" cx="724.1" cy="137.9" r="1.19"/>
+<circle class="star" cx="197.2" cy="96.4" r="1.07"/>
+<circle class="star" cx="72.1" cy="246.0" r="1.11"/>
+<circle class="star" cx="854.1" cy="83.9" r="0.60"/>
+<circle class="star" cx="66.0" cy="220.4" r="0.61"/>
+<circle class="star" cx="559.0" cy="5.0" r="0.61"/>
+<circle class="star" cx="556.1" cy="220.6" r="0.60"/>
+<circle class="star" cx="444.7" cy="179.6" r="0.60"/>
+<circle class="star" cx="492.6" cy="294.0" r="0.63"/>
+<circle class="star" cx="95.9" cy="200.7" r="0.60"/>
+<circle class="star" cx="410.5" cy="197.3" r="0.63"/>
+<circle class="star" cx="538.2" cy="182.9" r="0.60"/>
+<circle class="star" cx="890.7" cy="29.1" r="1.03"/>
+<circle class="star" cx="913.6" cy="60.6" r="0.60"/>
+<circle class="star" cx="721.2" cy="142.2" r="0.91"/>
+<circle class="star" cx="608.7" cy="108.5" r="0.63"/>
+<circle class="star" cx="174.9" cy="294.4" r="0.64"/>
+<circle class="star" cx="130.7" cy="193.6" r="1.07"/>
+<circle class="star" cx="770.8" cy="150.7" r="1.02"/>
+<circle class="star" cx="322.3" cy="260.0" r="0.60"/>
+<circle class="star" cx="825.1" cy="205.7" r="0.60"/>
+<circle class="star" cx="926.7" cy="208.4" r="0.60"/>
+<circle class="star" cx="719.0" cy="219.0" r="0.75"/>
+<circle class="star" cx="545.5" cy="111.5" r="0.66"/>
+<circle class="star" cx="140.2" cy="108.6" r="0.60"/>
+<circle class="star" cx="395.5" cy="126.5" r="1.65"/>
+<circle class="star" cx="831.1" cy="279.7" r="1.25"/>
+<circle class="star" cx="381.4" cy="6.0" r="0.60"/>
+<circle class="star" cx="554.6" cy="298.0" r="0.60"/>
+<circle class="star" cx="444.4" cy="77.8" r="0.60"/>
+<circle class="star" cx="267.0" cy="167.0" r="0.60"/>
+<circle class="star" cx="923.7" cy="236.8" r="0.61"/>
+<circle class="star" cx="381.5" cy="230.2" r="0.60"/>
+<circle class="star" cx="561.1" cy="288.0" r="0.60"/>
+<circle class="star" cx="180.1" cy="19.4" r="0.62"/>
+<circle class="star" cx="553.2" cy="297.7" r="0.65"/>
+<circle class="star" cx="21.4" cy="61.7" r="0.60"/>
+<circle class="star" cx="405.4" cy="169.1" r="1.11"/>
+<circle class="star" cx="412.8" cy="109.3" r="0.60"/>
+<circle class="star" cx="564.2" cy="43.2" r="0.60"/>
+<circle class="star" cx="947.9" cy="77.9" r="0.60"/>
+<circle class="star" cx="249.8" cy="165.4" r="0.60"/>
+<circle class="star" cx="395.7" cy="152.7" r="1.54"/>
+<circle class="star" cx="445.9" cy="121.5" r="0.60"/>
+<circle class="star" cx="725.6" cy="252.3" r="1.48"/>
+<circle class="star" cx="759.7" cy="104.4" r="0.96"/>
+<circle class="star" cx="475.4" cy="53.2" r="0.81"/>
+<circle class="star" cx="620.2" cy="172.4" r="0.73"/>
+<circle class="star" cx="99.7" cy="110.7" r="1.25"/>
+<circle class="star" cx="462.2" cy="178.2" r="0.76"/>
+<circle class="star" cx="779.3" cy="193.1" r="0.60"/>
+<circle class="star" cx="669.4" cy="247.1" r="1.95"/>
+<line class="grid" x1="0" y1="0" x2="0" y2="300"/>
+<line class="grid" x1="60" y1="0" x2="60" y2="300"/>
+<line class="grid" x1="120" y1="0" x2="120" y2="300"/>
+<line class="grid" x1="180" y1="0" x2="180" y2="300"/>
+<line class="grid" x1="240" y1="0" x2="240" y2="300"/>
+<line class="grid" x1="300" y1="0" x2="300" y2="300"/>
+<line class="grid" x1="360" y1="0" x2="360" y2="300"/>
+<line class="grid" x1="420" y1="0" x2="420" y2="300"/>
+<line class="grid" x1="480" y1="0" x2="480" y2="300"/>
+<line class="grid" x1="540" y1="0" x2="540" y2="300"/>
+<line class="grid" x1="600" y1="0" x2="600" y2="300"/>
+<line class="grid" x1="660" y1="0" x2="660" y2="300"/>
+<line class="grid" x1="720" y1="0" x2="720" y2="300"/>
+<line class="grid" x1="780" y1="0" x2="780" y2="300"/>
+<line class="grid" x1="840" y1="0" x2="840" y2="300"/>
+<line class="grid" x1="900" y1="0" x2="900" y2="300"/>
+<line class="grid" x1="960" y1="0" x2="960" y2="300"/>
+<line class="grid" x1="0" y1="0" x2="960" y2="0"/>
+<line class="grid" x1="0" y1="60" x2="960" y2="60"/>
+<line class="grid" x1="0" y1="120" x2="960" y2="120"/>
+<line class="grid" x1="0" y1="180" x2="960" y2="180"/>
+<line class="grid" x1="0" y1="240" x2="960" y2="240"/>
+<line class="grid" x1="0" y1="300" x2="960" y2="300"/>
+<circle class="sample" cx="30" cy="30" r="2.2"/>
+<circle class="sample" cx="30" cy="90" r="2.2"/>
+<circle class="sample" cx="30" cy="150" r="2.2"/>
+<circle class="sample" cx="30" cy="210" r="2.2"/>
+<circle class="sample" cx="30" cy="270" r="2.2"/>
+<circle class="sample" cx="90" cy="30" r="2.2"/>
+<circle class="sample" cx="90" cy="90" r="2.2"/>
+<circle class="sample" cx="90" cy="150" r="2.2"/>
+<circle class="sample" cx="90" cy="210" r="2.2"/>
+<circle class="sample" cx="90" cy="270" r="2.2"/>
+<circle class="sample" cx="150" cy="30" r="2.2"/>
+<circle class="sample" cx="150" cy="90" r="2.2"/>
+<circle class="sample" cx="150" cy="150" r="2.2"/>
+<circle class="sample" cx="150" cy="210" r="2.2"/>
+<circle class="sample" cx="150" cy="270" r="2.2"/>
+<circle class="sample" cx="210" cy="30" r="2.2"/>
+<circle class="sample" cx="210" cy="90" r="2.2"/>
+<circle class="sample" cx="210" cy="150" r="2.2"/>
+<circle class="sample" cx="210" cy="210" r="2.2"/>
+<circle class="sample" cx="210" cy="270" r="2.2"/>
+<circle class="sample" cx="270" cy="30" r="2.2"/>
+<circle class="sample" cx="270" cy="90" r="2.2"/>
+<circle class="sample" cx="270" cy="150" r="2.2"/>
+<circle class="sample" cx="270" cy="210" r="2.2"/>
+<circle class="sample" cx="270" cy="270" r="2.2"/>
+<circle class="sample" cx="330" cy="30" r="2.2"/>
+<circle class="sample" cx="330" cy="90" r="2.2"/>
+<circle class="sample" cx="330" cy="150" r="2.2"/>
+<circle class="sample" cx="330" cy="210" r="2.2"/>
+<circle class="sample" cx="330" cy="270" r="2.2"/>
+<circle class="sample" cx="390" cy="30" r="2.2"/>
+<circle class="sample" cx="390" cy="90" r="2.2"/>
+<circle class="sample" cx="390" cy="150" r="2.2"/>
+<circle class="sample" cx="390" cy="210" r="2.2"/>
+<circle class="sample" cx="390" cy="270" r="2.2"/>
+<circle class="sample" cx="450" cy="30" r="2.2"/>
+<circle class="sample" cx="450" cy="90" r="2.2"/>
+<circle class="sample" cx="450" cy="150" r="2.2"/>
+<circle class="sample" cx="450" cy="210" r="2.2"/>
+<circle class="sample" cx="450" cy="270" r="2.2"/>
+<circle class="sample" cx="510" cy="30" r="2.2"/>
+<circle class="sample" cx="510" cy="90" r="2.2"/>
+<circle class="sample" cx="510" cy="150" r="2.2"/>
+<circle class="sample" cx="510" cy="210" r="2.2"/>
+<circle class="sample" cx="510" cy="270" r="2.2"/>
+<circle class="sample" cx="570" cy="30" r="2.2"/>
+<path class="cross" d="M554 74L586 106M586 74L554 106"/>
+<path class="cross" d="M554 134L586 166M586 134L554 166"/>
+<circle class="sample" cx="570" cy="210" r="2.2"/>
+<circle class="sample" cx="570" cy="270" r="2.2"/>
+<circle class="sample" cx="630" cy="30" r="2.2"/>
+<path class="cross" d="M614 74L646 106M646 74L614 106"/>
+<path class="cross" d="M614 134L646 166M646 134L614 166"/>
+<circle class="sample" cx="630" cy="210" r="2.2"/>
+<circle class="sample" cx="630" cy="270" r="2.2"/>
+<circle class="sample" cx="690" cy="30" r="2.2"/>
+<path class="cross" d="M674 74L706 106M706 74L674 106"/>
+<path class="cross" d="M674 134L706 166M706 134L674 166"/>
+<circle class="sample" cx="690" cy="210" r="2.2"/>
+<circle class="sample" cx="690" cy="270" r="2.2"/>
+<circle class="sample" cx="750" cy="30" r="2.2"/>
+<path class="cross" d="M734 74L766 106M766 74L734 106"/>
+<path class="cross" d="M734 134L766 166M766 134L734 166"/>
+<circle class="sample" cx="750" cy="210" r="2.2"/>
+<circle class="sample" cx="750" cy="270" r="2.2"/>
+<circle class="sample" cx="810" cy="30" r="2.2"/>
+<circle class="sample" cx="810" cy="90" r="2.2"/>
+<circle class="sample" cx="810" cy="150" r="2.2"/>
+<circle class="sample" cx="810" cy="210" r="2.2"/>
+<circle class="sample" cx="810" cy="270" r="2.2"/>
+<circle class="sample" cx="870" cy="30" r="2.2"/>
+<circle class="sample" cx="870" cy="90" r="2.2"/>
+<circle class="sample" cx="870" cy="150" r="2.2"/>
+<circle class="sample" cx="870" cy="210" r="2.2"/>
+<circle class="sample" cx="870" cy="270" r="2.2"/>
+<circle class="sample" cx="930" cy="30" r="2.2"/>
+<circle class="sample" cx="930" cy="90" r="2.2"/>
+<circle class="sample" cx="930" cy="150" r="2.2"/>
+<circle class="sample" cx="930" cy="210" r="2.2"/>
+<circle class="sample" cx="930" cy="270" r="2.2"/>
+</svg>
+<!-- /fig:sky -->
+    <figcaption class="strip"><span>Remove Sky Background, the method</span><span>a drawing, not a result: 16 cells on the long side (the default), the cells over a nebula left out of the fit</span></figcaption>
+  </figure>
+</header>
+
+<nav class="index" aria-label="On this page">
+  <a href="#log">The filters</a>
+  <a href="#background">Sky background</a>
+  <a href="#stretch">Stretch</a>
+  <a href="#stars">Stars</a>
+  <a href="#get">Get it</a>
+  <a href="#tests">Tests</a>
+  <a href="#lineage">Lineage</a>
+</nav>
+
+<main>
+
+<section id="log">
+  <h2>The filters, and where each one stands</h2>
+  <figure class="shot narrow">
+    <img src="img/astronomy-menu.png" width="1280" height="860" alt="GIMP 3.2.6 with the Filters menu open: a new Astronomy submenu at the bottom, holding Remove Sky Background. The image is a dark star field with a brown glow in one corner.">
+    <figcaption class="strip"><span>Filters &gt; Astronomy, GIMP 3.2.6</span><span>taken when Remove Sky Background was the only filter; all five sit in this submenu now</span></figcaption>
+  </figure>
+
+  <div class="tablewrap">
+  <table class="log">
+    <thead><tr><th>Filter</th><th>Operation</th><th>State</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Remove Sky Background</td><td><code>astro:background</code></td><td class="ok">first version</td>
+        <td>Polynomial surface. A spline surface was tried twice and not shipped; user-placed sample points are planned.</td></tr>
+      <tr><td>Astro Stretch</td><td><code>astro:stretch</code></td><td class="ok">in 0.1.0</td>
+        <td>GHS ported from Siril, and arcsinh.</td></tr>
+      <tr><td>Star Mask</td><td><code>astro:star-mask</code></td><td class="ok">in 0.1.0</td>
+        <td>Also used inside the two filters below.</td></tr>
+      <tr><td>Reduce Stars</td><td><code>astro:star-reduce</code></td><td class="ok">in 0.1.0</td>
+        <td>Erosion or rank selection under the star mask.</td></tr>
+      <tr><td>Star Colour</td><td><code>astro:star-color</code></td><td class="ok">in 0.1.0</td>
+        <td>"Fill clipped cores" is our own idea and still needs a look on real images.</td></tr>
+      <tr class="later"><td>Round Stars</td><td><code>astro:star-round</code></td><td>planned</td>
+        <td>A port of Georg Hennig's Star Rounding, later.</td></tr>
+      <tr class="later"><td>Remove Hot Pixels</td><td><code>astro:hot-pixels</code></td><td>maybe</td>
+        <td>After Siril's cosmetic correction; mostly a job for Siril before stacking.</td></tr>
+      <tr class="later"><td>Background points, Stack layers</td><td>plug-ins</td><td>only if wanted</td>
+        <td>Sample points from GIMP's own; a small layer merge. Siril stacks far better.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="aside">The plan, with every method, measurement and open question:
+  <a href="https://github.com/sandbranch/gegl-astro/blob/main/PLAN.md">PLAN.md</a>.
+  Lines set like the one below are the same filter on the <code>gegl</code> command line,
+  which the tests check against GIMP's own result.</p>
+</section>
+
+<section id="background">
+  <h2>Remove Sky Background</h2>
+  <p class="console"><span class="pr">&gt;</span>gegl sky.tif -o flat.tif -- astro:background degree=2 tolerance=5</p>
+  <p>Fits a smooth surface to the sky between the stars and subtracts it
+  (light pollution, sky glow) or divides by it (vignetting); the sky keeps
+  its mean brightness. The sky level is measured on a grid of cells with
+  sigma-clipped medians, so stars do not count; cells much brighter than
+  the rest (nebulae, galaxies) and cells far off the fitted surface are
+  left out. The surface is a polynomial of degree 0 to 4, and "Show:
+  background model" shows the fitted surface itself.</p>
+  <p>"Tolerance" (default 5) sets how much brighter than the typical cell a
+  cell may be and still count: lower (about 2) when a large galaxy or nebula
+  bends the background, high for strong light pollution. "Leave out stars"
+  samples the sky between the stars of the star mask, for dense star fields
+  such as the Milky Way.</p>
+
+  <figure class="shot narrow">
+    <img src="img/background-dialog.png" width="1280" height="860" alt="The Remove Sky Background dialog in GIMP 3.2.6 over a star field: Correction set to Subtract (light pollution, sky glow), Degree 2, Samples per side 16, Tolerance 2.0, Keep the sky level ticked, Show: Corrected image.">
+    <figcaption class="strip"><span>The dialog, GIMP 3.2.6</span><span>an early screenshot: Tolerance was 2 then (now 5), and "Leave out stars" came later</span></figcaption>
+  </figure>
+
+  <table class="figures">
+    <caption>Measured on synthetic star fields (<code>tests/check.c</code>)</caption>
+    <tr><td>fitted surface against a known quadratic gradient</td><td>within 0.5&nbsp;% of its amplitude</td></tr>
+    <tr><td>star flux kept</td><td>to 0.05&nbsp;%</td></tr>
+    <tr><td>a nebula as bright as the gradient moves the surface by</td><td>2.2&nbsp;%</td></tr>
+    <tr><td>model error on a band of 9600 stars, "Leave out stars"</td><td>21&nbsp;% down to 3&nbsp;%</td></tr>
+    <tr><td>whole layer recomputed on a 24 megapixel image</td><td>0.12&nbsp;s (1.07&nbsp;s with stars left out)</td></tr>
+  </table>
+  <p class="note">Not yet: large nebulae that fill much of the frame, and gradients that
+  change within a few cells (near a horizon), need the planned spline surface and sample points.</p>
+</section>
+
+<section id="stretch">
+  <h2>Astro Stretch</h2>
+  <p class="console"><span class="pr">&gt;</span>gegl stack.tif -o out.tif -- astro:stretch curve=ghs stretch=4 local-intensity=2 symmetry-point=0.05</p>
+  <div class="split">
+    <div>
+      <p>Brings out the faint parts of linear data: a stacked image from Siril
+      or DeepSkyStacker, before any stretching.</p>
+      <ul>
+        <li><b>Generalised hyperbolic stretch (GHS)</b> with its five settings:
+        stretch (ln&nbsp;(D&nbsp;+&nbsp;1)), local intensity (b), symmetry point,
+        shadow and highlight protection, and the inverse transform. The maths is
+        ported from Siril's <code>ght.c</code>; the same numbers as Siril's GHS
+        command give the same curve.</li>
+        <li><b>Arcsinh stretch</b> (Lupton et al. 2004) with one strength.</li>
+        <li>A black point, and colour kept (one factor from the luminance for all
+        three channels) or each channel stretched alone.</li>
+        <li>Automatic black point and symmetry point from the image's median and noise.</li>
+      </ul>
+      <p>The curves match an independent implementation of the published GHS
+      equations to under 1e-6. The filter works in linear light by default, so
+      the same settings do not look the same as in Siril; "Work on encoded values
+      (as Siril)" gives Siril's result on an image in GIMP's perceptual gamma
+      precision (as an 8 bit JPEG or PNG loads).</p>
+    </div>
+    <figure class="curve">
+<!-- fig:ghs -->
+<svg class="fig-ghs" viewBox="0 0 388 388" role="img" aria-labelledby="ghs-t">
+<title id="ghs-t">Two stretch curves of astro:stretch, input brightness across, output up: a generalised hyperbolic stretch and an arcsinh stretch, both far above the straight line of no change</title>
+<line class="grat" x1="34.0" y1="354.0" x2="34.0" y2="34.0"/>
+<line class="grat" x1="34.0" y1="354.0" x2="354.0" y2="354.0"/>
+<line class="grat" x1="66.0" y1="354.0" x2="66.0" y2="34.0"/>
+<line class="grat" x1="34.0" y1="322.0" x2="354.0" y2="322.0"/>
+<line class="grat" x1="98.0" y1="354.0" x2="98.0" y2="34.0"/>
+<line class="grat" x1="34.0" y1="290.0" x2="354.0" y2="290.0"/>
+<line class="grat" x1="130.0" y1="354.0" x2="130.0" y2="34.0"/>
+<line class="grat" x1="34.0" y1="258.0" x2="354.0" y2="258.0"/>
+<line class="grat" x1="162.0" y1="354.0" x2="162.0" y2="34.0"/>
+<line class="grat" x1="34.0" y1="226.0" x2="354.0" y2="226.0"/>
+<line class="grat" x1="194.0" y1="354.0" x2="194.0" y2="34.0"/>
+<line class="grat" x1="34.0" y1="194.0" x2="354.0" y2="194.0"/>
+<line class="grat" x1="226.0" y1="354.0" x2="226.0" y2="34.0"/>
+<line class="grat" x1="34.0" y1="162.0" x2="354.0" y2="162.0"/>
+<line class="grat" x1="258.0" y1="354.0" x2="258.0" y2="34.0"/>
+<line class="grat" x1="34.0" y1="130.0" x2="354.0" y2="130.0"/>
+<line class="grat" x1="290.0" y1="354.0" x2="290.0" y2="34.0"/>
+<line class="grat" x1="34.0" y1="98.0" x2="354.0" y2="98.0"/>
+<line class="grat" x1="322.0" y1="354.0" x2="322.0" y2="34.0"/>
+<line class="grat" x1="34.0" y1="66.0" x2="354.0" y2="66.0"/>
+<line class="grat" x1="354.0" y1="354.0" x2="354.0" y2="34.0"/>
+<line class="grat" x1="34.0" y1="34.0" x2="354.0" y2="34.0"/>
+<rect class="frame" x="34.0" y="34.0" width="320" height="320"/>
+<line class="ident" x1="34.0" y1="354.0" x2="354.0" y2="34.0"/>
+<polyline class="ghs" points="34.00,354.00 34.00,354.00 34.01,353.98 34.02,353.96 34.03,353.93 34.05,353.89 34.07,353.84 34.10,353.78 34.13,353.71 34.16,353.64 34.20,353.55 34.24,353.46 34.29,353.35 34.34,353.24 34.39,353.12 34.45,352.98 34.51,352.84 34.58,352.69 34.65,352.52 34.72,352.35 34.80,352.17 34.88,351.97 34.97,351.76 35.06,351.55 35.15,351.32 35.25,351.08 35.35,350.83 35.46,350.56 35.57,350.29 35.68,350.00 35.80,349.69 35.92,349.38 36.05,349.05 36.18,348.70 36.31,348.34 36.45,347.97 36.59,347.58 36.74,347.17 36.89,346.75 37.04,346.31 37.20,345.85 37.36,345.37 37.53,344.87 37.70,344.35 37.87,343.81 38.05,343.25 38.23,342.67 38.42,342.06 38.61,341.43 38.80,340.76 39.00,340.08 39.20,339.36 39.41,338.61 39.62,337.83 39.83,337.02 40.05,336.17 40.27,335.28 40.50,334.35 40.73,333.38 40.96,332.36 41.20,331.30 41.44,330.18 41.69,329.01 41.94,327.78 42.19,326.49 42.45,325.13 42.71,323.69 42.98,322.18 43.25,320.58 43.52,318.89 43.80,317.09 44.08,315.19 44.37,313.16 44.66,311.00 44.95,308.69 45.25,306.22 45.55,303.56 45.86,300.70 46.17,297.61 46.48,294.25 46.80,290.59 47.12,286.59 47.45,282.19 47.78,277.32 48.11,271.89 48.45,265.80 48.79,258.90 49.14,251.01 49.49,241.86 49.84,231.09 50.20,218.89 50.56,208.10 50.93,198.76 51.30,190.55 51.67,183.28 52.05,176.76 52.43,170.88 52.82,165.54 53.21,160.66 53.60,156.18 54.00,152.04 54.40,148.21 54.81,144.64 55.22,141.31 55.63,138.19 56.05,135.26 56.47,132.50 56.90,129.90 57.33,127.44 57.76,125.10 58.20,122.89 58.64,120.78 59.09,118.77 59.54,116.85 59.99,115.02 60.45,113.27 60.91,111.59 61.38,109.97 61.85,108.43 62.32,106.94 62.80,105.50 63.28,104.12 63.77,102.79 64.26,101.51 64.75,100.27 65.25,99.07 65.75,97.91 66.26,96.78 66.77,95.70 67.28,94.64 67.80,93.62 68.32,92.62 68.85,91.66 69.38,90.72 69.91,89.81 70.45,88.92 70.99,88.06 71.54,87.22 72.09,86.40 72.64,85.61 73.20,84.83 73.76,84.07 74.33,83.33 74.90,82.61 75.47,81.90 76.05,81.21 76.63,80.54 77.22,79.88 77.81,79.24 78.40,78.61 79.00,77.99 79.60,77.39 80.21,76.80 80.82,76.22 81.43,75.66 82.05,75.10 82.67,74.56 83.30,74.02 83.93,73.50 84.56,72.99 85.20,72.49 85.84,71.99 86.49,71.51 87.14,71.03 87.79,70.57 88.45,70.11 89.11,69.66 89.78,69.21 90.45,68.78 91.12,68.35 91.80,67.93 92.48,67.52 93.17,67.11 93.86,66.71 94.55,66.32 95.25,65.93 95.95,65.55 96.66,65.18 97.37,64.81 98.08,64.44 98.80,64.09 99.52,63.73 100.25,63.39 100.98,63.04 101.71,62.71 102.45,62.38 103.19,62.05 103.94,61.73 104.69,61.41 105.44,61.10 106.20,60.79 106.96,60.48 107.73,60.18 108.50,59.89 109.27,59.59 110.05,59.31 110.83,59.02 111.62,58.74 112.41,58.46 113.20,58.19 114.00,57.92 114.80,57.65 115.61,57.39 116.42,57.13 117.23,56.88 118.05,56.62 118.87,56.37 119.70,56.13 120.53,55.88 121.36,55.64 122.20,55.40 123.04,55.17 123.89,54.93 124.74,54.70 125.59,54.48 126.45,54.25 127.31,54.03 128.18,53.81 129.05,53.60 129.92,53.38 130.80,53.17 131.68,52.96 132.57,52.75 133.46,52.55 134.35,52.34 135.25,52.14 136.15,51.95 137.06,51.75 137.97,51.55 138.88,51.36 139.80,51.17 140.72,50.98 141.65,50.80 142.58,50.61 143.51,50.43 144.45,50.25 145.39,50.07 146.34,49.90 147.29,49.72 148.24,49.55 149.20,49.38 150.16,49.21 151.13,49.04 152.10,48.87 153.07,48.71 154.05,48.54 155.03,48.38 156.02,48.22 157.01,48.06 158.00,47.90 159.00,47.75 160.00,47.59 161.01,47.44 162.02,47.29 163.03,47.14 164.05,46.99 165.07,46.84 166.10,46.70 167.13,46.55 168.16,46.41 169.20,46.27 170.24,46.13 171.29,45.99 172.34,45.85 173.39,45.71 174.45,45.58 175.51,45.44 176.58,45.31 177.65,45.18 178.72,45.04 179.80,44.91 180.88,44.79 181.97,44.66 183.06,44.53 184.15,44.40 185.25,44.28 186.35,44.16 187.46,44.03 188.57,43.91 189.68,43.79 190.80,43.67 191.92,43.55 193.05,43.43 194.18,43.32 195.31,43.20 196.45,43.09 197.59,42.97 198.74,42.86 199.89,42.75 201.04,42.63 202.20,42.52 203.36,42.41 204.53,42.30 205.70,42.20 206.87,42.09 208.05,41.98 209.23,41.88 210.42,41.77 211.61,41.67 212.80,41.56 214.00,41.46 215.20,41.36 216.41,41.26 217.62,41.16 218.83,41.06 220.05,40.96 221.27,40.86 222.50,40.77 223.73,40.67 224.96,40.57 226.20,40.48 227.44,40.38 228.69,40.29 229.94,40.20 231.19,40.10 232.45,40.01 233.71,39.92 234.98,39.83 236.25,39.74 237.52,39.65 238.80,39.56 240.08,39.47 241.37,39.38 242.66,39.30 243.95,39.21 245.25,39.13 246.55,39.04 247.86,38.96 249.17,38.87 250.48,38.79 251.80,38.70 253.12,38.62 254.45,38.54 255.78,38.46 257.11,38.38 258.45,38.30 259.79,38.22 261.14,38.14 262.49,38.06 263.84,37.98 265.20,37.90 266.56,37.83 267.93,37.75 269.30,37.67 270.67,37.60 272.05,37.52 273.43,37.45 274.82,37.37 276.21,37.30 277.60,37.23 279.00,37.15 280.40,37.08 281.81,37.01 283.22,36.94 284.63,36.87 286.05,36.79 287.47,36.72 288.90,36.65 290.33,36.58 291.76,36.52 293.20,36.45 294.64,36.38 296.09,36.31 297.54,36.24 298.99,36.18 300.45,36.11 301.91,36.04 303.38,35.98 304.85,35.91 306.32,35.85 307.80,35.78 309.28,35.72 310.77,35.65 312.26,35.59 313.75,35.53 315.25,35.46 316.75,35.40 318.26,35.34 319.77,35.28 321.28,35.22 322.80,35.15 324.32,35.09 325.85,35.03 327.38,34.97 328.91,34.91 330.45,34.85 331.99,34.79 333.54,34.74 335.09,34.68 336.64,34.62 338.20,34.56 339.76,34.50 341.33,34.45 342.90,34.39 344.47,34.33 346.05,34.28 347.63,34.22 349.22,34.17 350.81,34.11 352.40,34.05 354.00,34.00"/>
+<polyline class="asinh" points="34.00,354.00 34.00,353.98 34.01,353.91 34.02,353.80 34.03,353.65 34.05,353.46 34.07,353.22 34.10,352.94 34.13,352.61 34.16,352.24 34.20,351.83 34.24,351.37 34.29,350.87 34.34,350.33 34.39,349.75 34.45,349.12 34.51,348.45 34.58,347.73 34.65,346.98 34.72,346.18 34.80,345.34 34.88,344.45 34.97,343.53 35.06,342.56 35.15,341.56 35.25,340.51 35.35,339.43 35.46,338.30 35.57,337.14 35.68,335.94 35.80,334.71 35.92,333.43 36.05,332.13 36.18,330.79 36.31,329.41 36.45,328.01 36.59,326.58 36.74,325.11 36.89,323.62 37.04,322.10 37.20,320.56 37.36,319.00 37.53,317.41 37.70,315.80 37.87,314.18 38.05,312.53 38.23,310.87 38.42,309.20 38.61,307.52 38.80,305.82 39.00,304.11 39.20,302.40 39.41,300.68 39.62,298.95 39.83,297.22 40.05,295.48 40.27,293.74 40.50,292.01 40.73,290.27 40.96,288.54 41.20,286.80 41.44,285.07 41.69,283.35 41.94,281.63 42.19,279.91 42.45,278.21 42.71,276.51 42.98,274.81 43.25,273.13 43.52,271.45 43.80,269.79 44.08,268.13 44.37,266.48 44.66,264.84 44.95,263.22 45.25,261.60 45.55,260.00 45.86,258.40 46.17,256.82 46.48,255.25 46.80,253.69 47.12,252.14 47.45,250.60 47.78,249.08 48.11,247.57 48.45,246.07 48.79,244.58 49.14,243.10 49.49,241.63 49.84,240.18 50.20,238.74 50.56,237.31 50.93,235.89 51.30,234.48 51.67,233.09 52.05,231.70 52.43,230.33 52.82,228.97 53.21,227.62 53.60,226.28 54.00,224.95 54.40,223.63 54.81,222.32 55.22,221.03 55.63,219.74 56.05,218.46 56.47,217.20 56.90,215.94 57.33,214.69 57.76,213.46 58.20,212.23 58.64,211.02 59.09,209.81 59.54,208.61 59.99,207.42 60.45,206.24 60.91,205.07 61.38,203.91 61.85,202.76 62.32,201.62 62.80,200.48 63.28,199.36 63.77,198.24 64.26,197.13 64.75,196.03 65.25,194.93 65.75,193.85 66.26,192.77 66.77,191.70 67.28,190.64 67.80,189.59 68.32,188.54 68.85,187.50 69.38,186.47 69.91,185.44 70.45,184.43 70.99,183.42 71.54,182.41 72.09,181.42 72.64,180.43 73.20,179.44 73.76,178.47 74.33,177.50 74.90,176.53 75.47,175.58 76.05,174.63 76.63,173.68 77.22,172.74 77.81,171.81 78.40,170.89 79.00,169.97 79.60,169.05 80.21,168.14 80.82,167.24 81.43,166.34 82.05,165.45 82.67,164.57 83.30,163.68 83.93,162.81 84.56,161.94 85.20,161.08 85.84,160.22 86.49,159.36 87.14,158.51 87.79,157.67 88.45,156.83 89.11,156.00 89.78,155.17 90.45,154.34 91.12,153.52 91.80,152.71 92.48,151.90 93.17,151.09 93.86,150.29 94.55,149.49 95.25,148.70 95.95,147.91 96.66,147.13 97.37,146.35 98.08,145.58 98.80,144.81 99.52,144.04 100.25,143.28 100.98,142.52 101.71,141.77 102.45,141.02 103.19,140.27 103.94,139.53 104.69,138.79 105.44,138.06 106.20,137.33 106.96,136.60 107.73,135.88 108.50,135.16 109.27,134.44 110.05,133.73 110.83,133.02 111.62,132.32 112.41,131.62 113.20,130.92 114.00,130.22 114.80,129.53 115.61,128.85 116.42,128.16 117.23,127.48 118.05,126.80 118.87,126.13 119.70,125.46 120.53,124.79 121.36,124.12 122.20,123.46 123.04,122.80 123.89,122.15 124.74,121.50 125.59,120.85 126.45,120.20 127.31,119.56 128.18,118.92 129.05,118.28 129.92,117.65 130.80,117.01 131.68,116.38 132.57,115.76 133.46,115.14 134.35,114.51 135.25,113.90 136.15,113.28 137.06,112.67 137.97,112.06 138.88,111.45 139.80,110.85 140.72,110.25 141.65,109.65 142.58,109.05 143.51,108.46 144.45,107.86 145.39,107.28 146.34,106.69 147.29,106.10 148.24,105.52 149.20,104.94 150.16,104.37 151.13,103.79 152.10,103.22 153.07,102.65 154.05,102.08 155.03,101.52 156.02,100.95 157.01,100.39 158.00,99.83 159.00,99.28 160.00,98.72 161.01,98.17 162.02,97.62 163.03,97.08 164.05,96.53 165.07,95.99 166.10,95.45 167.13,94.91 168.16,94.37 169.20,93.83 170.24,93.30 171.29,92.77 172.34,92.24 173.39,91.72 174.45,91.19 175.51,90.67 176.58,90.15 177.65,89.63 178.72,89.11 179.80,88.60 180.88,88.08 181.97,87.57 183.06,87.06 184.15,86.55 185.25,86.05 186.35,85.54 187.46,85.04 188.57,84.54 189.68,84.04 190.80,83.55 191.92,83.05 193.05,82.56 194.18,82.07 195.31,81.58 196.45,81.09 197.59,80.60 198.74,80.12 199.89,79.63 201.04,79.15 202.20,78.67 203.36,78.19 204.53,77.72 205.70,77.24 206.87,76.77 208.05,76.30 209.23,75.83 210.42,75.36 211.61,74.89 212.80,74.43 214.00,73.96 215.20,73.50 216.41,73.04 217.62,72.58 218.83,72.12 220.05,71.67 221.27,71.21 222.50,70.76 223.73,70.31 224.96,69.86 226.20,69.41 227.44,68.96 228.69,68.52 229.94,68.07 231.19,67.63 232.45,67.19 233.71,66.75 234.98,66.31 236.25,65.87 237.52,65.44 238.80,65.00 240.08,64.57 241.37,64.14 242.66,63.70 243.95,63.27 245.25,62.85 246.55,62.42 247.86,61.99 249.17,61.57 250.48,61.15 251.80,60.73 253.12,60.31 254.45,59.89 255.78,59.47 257.11,59.05 258.45,58.64 259.79,58.22 261.14,57.81 262.49,57.40 263.84,56.99 265.20,56.58 266.56,56.17 267.93,55.76 269.30,55.36 270.67,54.95 272.05,54.55 273.43,54.15 274.82,53.75 276.21,53.35 277.60,52.95 279.00,52.55 280.40,52.16 281.81,51.76 283.22,51.37 284.63,50.97 286.05,50.58 287.47,50.19 288.90,49.80 290.33,49.41 291.76,49.02 293.20,48.64 294.64,48.25 296.09,47.87 297.54,47.49 298.99,47.10 300.45,46.72 301.91,46.34 303.38,45.96 304.85,45.58 306.32,45.21 307.80,44.83 309.28,44.46 310.77,44.08 312.26,43.71 313.75,43.34 315.25,42.97 316.75,42.60 318.26,42.23 319.77,41.86 321.28,41.49 322.80,41.13 324.32,40.76 325.85,40.40 327.38,40.03 328.91,39.67 330.45,39.31 331.99,38.95 333.54,38.59 335.09,38.23 336.64,37.87 338.20,37.52 339.76,37.16 341.33,36.81 342.90,36.45 344.47,36.10 346.05,35.75 347.63,35.40 349.22,35.05 350.81,34.70 352.40,34.35 354.00,34.00"/>
+<text class="ax" x="20.0" y="368.0">0</text>
+<text class="ax" x="350.0" y="370.0">1</text>
+<text class="ax" x="20.0" y="39.0">1</text>
+<text class="ax" x="188.0" y="374.0">in</text>
+<text class="ax" x="4.0" y="194.0">out</text>
+<line class="ghs" x1="123.6" y1="273.2" x2="147.6" y2="273.2"/>
+<text class="key" x="155.6" y="277.2">GHS: stretch 4, b 2, SP 0.05</text>
+<line class="asinh" x1="123.6" y1="293.2" x2="147.6" y2="293.2"/>
+<text class="key" x="155.6" y="297.2">arcsinh: strength 50</text>
+<line class="ident" x1="123.6" y1="313.2" x2="147.6" y2="313.2"/>
+<text class="key" x="155.6" y="317.2">no change</text>
+</svg>
+<!-- /fig:ghs -->
+      <figcaption>Two curves the filter can draw, computed with the repository's
+      own reference implementation of the published equations
+      (<code>tests/stretch-reference.py</code>).</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="stars">
+  <h2>Star Mask, Reduce Stars, Star Colour</h2>
+  <p class="console"><span class="pr">&gt;</span>gegl m42.tif -o smaller.tif -- astro:star-reduce method=selection amount=70 radius=1.5</p>
+  <p><b>Star Mask</b> marks the stars (white) and nothing else: small, concentrated
+  points of light above the noise. Wide structures (nebulae, galaxy cores) are left
+  out, and stars on a nebula are still found. Show it as a grey mask, to copy into
+  a layer mask, or in red over the image.</p>
+  <p><b>Reduce Stars</b> makes the stars smaller and fainter under that mask with a
+  morphological filter (erosion, or a gentler rank "selection"), so nebulae and
+  galaxies stand out. Outside the mask not a single pixel changes, the result never
+  goes below the local sky (no dark rings), and "Keep star colour" shrinks the
+  brightness only.</p>
+  <p><b>Star Colour</b> raises the stars' saturation under the same mask while
+  keeping each pixel's brightness exactly. Pixels darker than the sky's median plus
+  a sigma (times a factor, as in Siril) stay as they are, so the sky's noise does not
+  get coloured. "Fill clipped cores" gives the white cores of bright stars the colour
+  of the ring around them.</p>
+  <table class="figures">
+    <caption>Measured on synthetic star fields (<code>tests/check-stars.c</code>)</caption>
+    <tr><td>stars found</td><td>every star with a peak of at least 12 noise sigmas</td></tr>
+    <tr><td>false detections in pure noise</td><td>about 4 per megapixel</td></tr>
+    <tr><td>star FWHM after Reduce Stars</td><td>0.87&nbsp;x at the defaults, 0.66&nbsp;x with erosion at 100&nbsp;%</td></tr>
+    <tr><td>sky chroma moved by Star Colour</td><td>0.2&nbsp;% of its noise</td></tr>
+    <tr><td>time on 24 megapixels</td><td>Star Mask 1.0&nbsp;s, Reduce Stars 1.2&nbsp;s, Star Colour 1.1&nbsp;s</td></tr>
+  </table>
+</section>
+
+<section id="get">
+  <h2>Get it</h2>
+  <p class="status-box"><b>Release:</b> a binary for Linux x86_64 (0.1.0) is being
+  prepared and not published yet. Until it is, build from source as below.</p>
+
+  <table class="needs">
+    <caption>Requirements</caption>
+    <tr><th>GIMP</th><td>GIMP 3, the native build (screenshots from 3.2.6). Not checked with the Flatpak or Snap.</td></tr>
+    <tr><th>GEGL</th><td>0.4.62 or newer, with development files</td></tr>
+    <tr><th>babl</th><td>0.1.100 or newer, with development files</td></tr>
+    <tr><th>Build</th><td>meson, ninja and a C compiler</td></tr>
+  </table>
+
+  <p>On Debian and Ubuntu:</p>
+  <pre><code>sudo apt install gimp libgimp-3.0-dev meson ninja-build
+git clone https://github.com/sandbranch/gegl-astro.git
+cd gegl-astro</code></pre>
+  <p>For your own user, into <code>~/.local/share/gegl-0.4/plug-ins</code>, where GIMP
+  loads GEGL operations from at start:</p>
+  <pre><code>meson setup build -Dmoduledir=$HOME/.local/share/gegl-0.4/plug-ins
+ninja -C build install</code></pre>
+  <p>Restart GIMP and look under <b>Filters&nbsp;&gt;&nbsp;Astronomy</b>. Without
+  <code>-Dmoduledir</code>, <code>ninja -C build install</code> installs into GEGL's
+  system folder of operations.</p>
+</section>
+
+<section id="tests">
+  <h2>Tests</h2>
+  <p>The pass or fail tests use generated star fields with a known sky, also under
+  AddressSanitizer; the filters run in GIMP without a window on every precision and in
+  grayscale, keep their settings through XCF, and give the same pixels as plain GEGL
+  and the <code>gegl</code> command line. Seven real astrophotos (CC0, from Wikimedia
+  Commons, by Giuseppe Donatiello, Stephen Rahn and Kees Scherer) are fetched for
+  measurements and before / after images; they stay out of the repository.
+  Everything runs isolated from your own GIMP folders. The
+  <a href="https://github.com/sandbranch/gegl-astro#tests">README</a> lists each script.</p>
+</section>
+
+<section id="lineage">
+  <h2>Lineage and credits</h2>
+  <dl class="lineage">
+    <dt><span class="yr">2006 to 2018</span> Georg Hennig, <a href="http://www.hennigbuam.de/georg/gimp.html">GIMP astronomy plug-ins</a></dt>
+    <dd>The Filters &gt; Astronomy menu path, and the sampling of
+    <code>astro:background</code>, follow his Background Gradient plug-in
+    (GPL-2.0-or-later); no code of it is copied. His Star Rounding is the next port planned.</dd>
+    <dt><span class="yr">since 2005</span> <a href="https://siril.org">Siril</a>, team free-astro</dt>
+    <dd>The GHS in <code>astro:stretch</code> is ported from Siril's
+    <code>src/filters/ght.c</code> (GPL-3.0-or-later; Copyright (C) 2005-2011 Francois
+    Meyer, Copyright (C) 2012-2026 team free-astro), its copyright lines kept in the source.
+    The sample rejection of <code>astro:background</code> follows Siril's background
+    extraction, and the background factor of <code>astro:star-color</code> its saturation
+    tool, both written anew.</dd>
+    <dt><span class="yr">2021</span> Dave Payne and Mike Cranfield, <a href="https://www.ghsastro.co.uk">Generalised Hyperbolic Stretch</a></dt>
+    <dd>The GHS equations.</dd>
+    <dt><span class="yr">2004</span> Lupton et al., <a href="https://arxiv.org/abs/astro-ph/0312483">Preparing Red-Green-Blue Images from CCD Data</a></dt>
+    <dd>The arcsinh stretch.</dd>
+  </dl>
+  <p>The research behind the filters (the methods, licences and a patent check) is in
+  <a href="https://github.com/sandbranch/gegl-astro/blob/main/docs/research.md">docs/research.md</a>.</p>
+</section>
+
+</main>
+
+<footer class="foot">
+  <p><b>gegl-astro</b> is free software under the
+  <a href="https://github.com/sandbranch/gegl-astro/blob/main/COPYING">GNU GPL, version 3 or later</a>.</p>
+  <p><a href="https://github.com/sandbranch/gegl-astro">Source on GitHub</a>
+  <a href="https://github.com/sandbranch/gegl-astro/issues">Issues and feedback</a>
+  <a href="https://github.com/sandbranch/gegl-astro/blob/main/PLAN.md">Plan</a></p>
+  <p class="colophon">This page keeps the console lines of Christian Buil's Iris tutorials
+  and the plain tables of Georg Hennig's plug-in page; it opens in red light, as at the
+  telescope.</p>
+</footer>
+
+<script>
+  (function () {
+    var b = document.getElementById('light'), r = document.documentElement;
+    function show() {
+      var w = r.classList.contains('white');
+      b.textContent = w ? 'red light' : 'white light';
+      b.setAttribute('aria-pressed', w ? 'true' : 'false');
+    }
+    b.addEventListener('click', function () {
+      r.classList.toggle('white');
+      try { localStorage.setItem('astro-light', r.classList.contains('white') ? 'white' : 'red'); } catch (e) {}
+      show();
+    });
+    show();
+  })();
+</script>
+</body>
+</html>

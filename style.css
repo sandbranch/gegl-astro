@@ -1,0 +1,276 @@
+/* gegl-astro: an observing log read by red light. White light (the
+   button) is a plain page after the amateur astronomy sites of the 2000s:
+   white paper, navy ink, red links. */
+
+:root {
+  --bg: #0e0605;
+  --panel: #170a08;
+  --ink: #ecbcae;
+  --dim: #bf8b7c;
+  --hot: #ff6a50;
+  --rule: #4b2019;
+  --rule-soft: #2c120e;
+  --code-bg: #1d0c09;
+  --ok: #ff9a7e;
+  --serif: Charter, "Bitstream Charter", "Charis SIL", "Iowan Old Style", "Palatino Linotype", Palatino, "URW Palladio L", "P052", Georgia, serif;
+  --mono: ui-monospace, "DejaVu Sans Mono", "Liberation Mono", Menlo, Consolas, monospace;
+  /* svg figures */
+  --glow0: #120706;
+  --glow1: #3a160f;
+  --neb0: rgba(255, 110, 80, 0.42);
+  --neb1: rgba(255, 110, 80, 0);
+  --star: #f6cbbd;
+  --grid: rgba(255, 120, 95, 0.32);
+  --cross: #ff6a50;
+}
+
+html.white {
+  --bg: #ffffff;
+  --panel: #f3f4f8;
+  --ink: #0f1f55;
+  --dim: #46507a;
+  --hot: #b8150a;
+  --rule: #8b93b3;
+  --rule-soft: #d5d9e6;
+  --code-bg: #f1f2f6;
+  --ok: #0f6a2c;
+  --glow0: #0b1638;
+  --glow1: #3a3550;
+  --neb0: rgba(255, 140, 120, 0.45);
+  --neb1: rgba(255, 140, 120, 0);
+  --star: #ffffff;
+  --grid: rgba(190, 205, 255, 0.40);
+  --cross: #ff7a66;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html { color-scheme: dark; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 1.07rem/1.6 var(--serif);
+}
+
+a { color: var(--hot); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover, a:focus { text-decoration-thickness: 2px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+
+code, pre, .console, .topline, .index, .strip, table.log, .yr, .tag, caption, button {
+  font-family: var(--mono);
+}
+code { font-size: 0.88em; }
+
+/* the narrow log column */
+.topline, .head, .index, main, .foot {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+.topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 0.8rem;
+  padding-bottom: 0.6rem;
+  font-size: 0.82rem;
+  color: var(--dim);
+  border-bottom: 1px solid var(--rule);
+}
+.topline b { color: var(--ink); font-weight: 600; }
+
+button {
+  font-size: 0.78rem;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--rule);
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+}
+button:hover { border-color: var(--hot); color: var(--hot); }
+
+/* head */
+h1 {
+  font: 600 clamp(2.6rem, 8vw, 4.6rem)/1 var(--mono);
+  letter-spacing: -0.03em;
+  margin: 2.2rem 0 0.9rem;
+  color: var(--hot);
+}
+.lede { font-size: 1.28rem; line-height: 1.5; max-width: 42rem; margin: 0 0 1rem; }
+.status { max-width: 42rem; color: var(--dim); margin: 0 0 1.8rem; }
+.tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bg);
+  background: var(--hot);
+  padding: 0.05rem 0.45rem;
+  margin-right: 0.4rem;
+  vertical-align: 0.12em;
+}
+
+figure { margin: 0; }
+svg { display: block; width: 100%; height: auto; }
+
+.fig-sky { border: 1px solid var(--rule); }
+.fig-sky .glow0 { stop-color: var(--glow0); }
+.fig-sky .glow1 { stop-color: var(--glow1); }
+.fig-sky .neb0 { stop-color: var(--neb0); }
+.fig-sky .neb1 { stop-color: var(--neb1); }
+.fig-sky .star { fill: var(--star); }
+.fig-sky .grid { stroke: var(--grid); stroke-width: 1; }
+.fig-sky .sample { fill: var(--grid); }
+.fig-sky .cross { stroke: var(--cross); stroke-width: 2.2; fill: none; stroke-linecap: square; }
+
+/* the data strip under each picture, like the information border of an
+   astrophoto: what on the left, the circumstances on the right */
+.strip {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--dim);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-top: 0;
+  padding: 0.45rem 0.7rem;
+}
+.strip span:first-child { color: var(--ink); white-space: nowrap; }
+.strip span:last-child { text-align: right; }
+
+/* index, plain as a frame menu */
+.index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.4rem;
+  margin-top: 2.2rem;
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
+  font-size: 0.85rem;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.index a { text-decoration: none; color: var(--ink); }
+.index a::before { content: "> "; color: var(--hot); }
+.index a:hover { color: var(--hot); }
+
+/* sections */
+section { padding: 2.6rem 0 0.6rem; border-bottom: 1px solid var(--rule-soft); }
+section:last-child { border-bottom: 0; }
+h2 {
+  font: 600 1.55rem/1.25 var(--serif);
+  margin: 0 0 1.1rem;
+  color: var(--hot);
+}
+p, ul, dl { max-width: 44rem; }
+li { margin-bottom: 0.45rem; }
+
+/* Iris's console line */
+.console {
+  max-width: none;
+  font-size: 0.88rem;
+  background: var(--code-bg);
+  border-left: 3px solid var(--hot);
+  padding: 0.55rem 0.8rem;
+  overflow-x: auto;
+  white-space: pre;
+  margin: 0 0 1.3rem;
+}
+.console .pr { color: var(--hot); margin-right: 0.15rem; }
+
+pre {
+  background: var(--code-bg);
+  border-left: 3px solid var(--rule);
+  padding: 0.7rem 0.9rem;
+  overflow-x: auto;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+pre code { font-size: 1em; }
+
+.shot { margin: 1.2rem 0 1.8rem; }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+.shot.narrow { max-width: 46rem; }
+
+.aside, .note { color: var(--dim); font-size: 0.97rem; }
+
+/* tables: bordered and plain, as on the old plug-in pages */
+table { border-collapse: collapse; margin: 1.2rem 0 1.4rem; }
+caption {
+  text-align: left;
+  font-size: 0.78rem;
+  color: var(--dim);
+  padding-bottom: 0.35rem;
+}
+td, th { border: 1px solid var(--rule); padding: 0.4rem 0.65rem; vertical-align: top; text-align: left; }
+
+.tablewrap { overflow-x: auto; }
+table.log { width: 100%; font-size: 0.84rem; line-height: 1.45; }
+table.log th { color: var(--dim); font-weight: 400; background: var(--panel); }
+table.log td:first-child { color: var(--ink); white-space: nowrap; }
+table.log code { color: var(--hot); font-size: 1em; white-space: nowrap; }
+table.log td.ok { color: var(--ok); white-space: nowrap; }
+table.log tr.later td { color: var(--dim); }
+table.log tr.later code { color: var(--dim); }
+
+table.figures { width: 100%; max-width: 44rem; font-size: 0.95rem; }
+table.figures td:last-child { font-family: var(--mono); font-size: 0.84rem; width: 40%; }
+
+table.needs { max-width: 44rem; }
+table.needs th { font: 400 0.84rem var(--mono); color: var(--hot); background: var(--panel); white-space: nowrap; }
+
+.status-box {
+  border: 1px solid var(--hot);
+  padding: 0.7rem 0.9rem;
+}
+
+/* stretch: text and curve side by side */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 21rem); gap: 2rem; align-items: start; }
+.curve figcaption { font-size: 0.85rem; color: var(--dim); margin-top: 0.5rem; }
+.fig-ghs { background: var(--panel); border: 1px solid var(--rule); }
+.fig-ghs .grat { stroke: var(--rule-soft); stroke-width: 1; }
+.fig-ghs .frame { fill: none; stroke: var(--rule); }
+.fig-ghs .ident { stroke: var(--dim); stroke-width: 1; stroke-dasharray: 4 4; }
+.fig-ghs .ghs { fill: none; stroke: var(--hot); stroke-width: 2.4; }
+.fig-ghs .asinh { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.fig-ghs text { font: 12px var(--mono); fill: var(--dim); }
+.fig-ghs text.key { fill: var(--ink); }
+
+/* lineage */
+dl.lineage dt { margin-top: 1.1rem; font-weight: 600; }
+dl.lineage dd { margin: 0.25rem 0 0 0; padding-left: 1rem; border-left: 1px solid var(--rule); }
+.yr { display: inline-block; min-width: 8.5rem; font-size: 0.8rem; font-weight: 400; color: var(--dim); }
+
+/* foot */
+.foot { padding-top: 1.6rem; padding-bottom: 2.6rem; border-top: 1px solid var(--rule); margin-top: 2rem; font-size: 0.95rem; }
+.foot p { margin: 0.4rem 0; }
+.foot a { margin-right: 1.2rem; }
+.colophon { color: var(--dim); font-size: 0.85rem; margin-top: 1rem !important; }
+
+@media (max-width: 760px) {
+  body { font-size: 1rem; }
+  .lede { font-size: 1.12rem; }
+  .split { grid-template-columns: 1fr; }
+  .curve { max-width: 24rem; }
+  .strip { flex-direction: column; gap: 0.15rem; }
+  .strip span:last-child { text-align: left; }
+  .strip span:first-child { white-space: normal; }
+  .yr { display: block; }
+
+  /* the log table as a list of entries */
+  table.log, table.log tbody, table.log tr, table.log td { display: block; width: 100%; }
+  table.log thead { display: none; }
+  table.log tr { border: 1px solid var(--rule); margin-bottom: 0.6rem; padding: 0.45rem 0.6rem; }
+  table.log td { border: 0; padding: 0.1rem 0; white-space: normal !important; }
+  table.log td:first-child { font-weight: 600; }
+  table.figures td:last-child { width: auto; }
+}
