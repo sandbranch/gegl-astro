@@ -536,8 +536,8 @@
   such as the Milky Way.</p>
 
   <figure class="shot narrow">
-    <img src="img/background-dialog.png" width="1280" height="860" alt="The Remove Sky Background dialog in GIMP 3.2.6 over a star field: Correction set to Subtract (light pollution, sky glow), Degree 2, Samples per side 16, Tolerance 2.0, Keep the sky level ticked, Show: Corrected image.">
-    <figcaption class="strip"><span>The dialog, GIMP 3.2.6</span><span>an early screenshot: Tolerance was 2 then (now 5), and "Leave out stars" came later</span></figcaption>
+    <img src="img/background-dialog.png" width="720" height="546" alt="The Remove Sky Background dialog in GIMP 3.2.8 over a star field, at its defaults: Correction Subtract (light pollution, sky glow), Degree 2, Samples per side 16, Tolerance 5.0, Leave out stars not ticked, Keep the sky level ticked, Show: Corrected image.">
+    <figcaption class="strip"><span>The dialog, GIMP 3.2.8</span><span>at its defaults; taken by <code>tests/gui/dialogs.sh</code></span></figcaption>
   </figure>
 
   <table class="figures">
@@ -624,6 +624,10 @@
       (<code>tests/stretch-reference.py</code>).</figcaption>
     </figure>
   </div>
+  <figure class="shot narrow">
+    <img src="img/stretch-dialog.png" width="720" height="546" loading="lazy" alt="The Astro Stretch dialog in GIMP 3.2.8 at its defaults: Curve Generalised hyperbolic (GHS), Black point, Stretch (ln (D + 1)), Local intensity (b), Symmetry point (SP), Shadow protection (LP), Highlight protection (HP), Inverse, Colour: Preserve colour, Automatic black and symmetry point, Work on encoded values (as Siril).">
+    <figcaption class="strip"><span>The dialog, GIMP 3.2.8</span><span>at its defaults, which change nothing until you raise the stretch</span></figcaption>
+  </figure>
 </section>
 
 <section id="stars">
@@ -647,6 +651,14 @@
     <img src="img/m31-reduce-crop.jpg" width="1936" height="480" loading="lazy"
       alt="Three enlarged crops of stars in front of the Andromeda galaxy: the input, Reduce Stars at its defaults, and with erosion at 100 percent; the stars get smaller and fainter, the galaxy behind them stays">
     <figcaption class="strip"><span>Reduce Stars on a real photo, 4x</span><span>left the input, middle the defaults, right erosion 100&nbsp;%. Made by <code>tests/real.sh</code>. Photo: <a href="https://commons.wikimedia.org/wiki/File:M31_with_a_bit_more_colour_v3._DSLR_Image_(Explore)_-_Flickr_-_kees_scherer.jpg">M31 with a bit more colour</a>, Kees Scherer, CC0</span></figcaption>
+  </figure>
+  <figure class="shot dialogs">
+    <div class="row">
+      <img src="img/star-mask-dialog.png" width="720" height="546" loading="lazy" alt="The Star Mask dialog in GIMP 3.2.8 with Show set to Mask: the star field has turned black with every star a white dot. Settings: Detection threshold 4.0, Star size 1.50, Largest star (FWHM) 15, Grow 1.0, Feather 1.5.">
+      <img src="img/star-reduce-dialog.png" width="380" height="530" loading="lazy" alt="The Reduce Stars dialog at its defaults: Amount 70, Radius 1.5, Method Selection (rank), Selection 0.25, Iterations 1, Keep star colour ticked, then the same star detection settings as Star Mask.">
+      <img src="img/star-color-dialog.png" width="374" height="445" loading="lazy" alt="The Star Colour dialog at its defaults: Saturation 50, Background factor 1.00, Fill clipped cores ticked, then the same star detection settings as Star Mask.">
+    </div>
+    <figcaption class="strip"><span>The three dialogs, GIMP 3.2.8</span><span>Star Mask shown as a mask; Reduce Stars and Star Colour share its detection settings</span></figcaption>
   </figure>
   <table class="figures">
     <caption>Measured on synthetic star fields (<code>tests/check-stars.c</code>)</caption>

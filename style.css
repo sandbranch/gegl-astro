@@ -274,3 +274,13 @@ dl.lineage dd { margin: 0.25rem 0 0 0; padding-left: 1rem; border-left: 1px soli
   table.log td:first-child { font-weight: 600; }
   table.figures td:last-child { width: auto; }
 }
+
+/* the star dialogs: the mask with its image, then the two narrow dialogs */
+.shot.dialogs .row { display: flex; gap: 0.8rem; align-items: flex-start; }
+.shot.dialogs .row img { width: auto; min-width: 0; flex: 0 1 auto; }
+.shot.dialogs .row img:first-child { flex: 2 1 0; width: 0; }
+.shot.dialogs .row img:not(:first-child) { flex: 1 1 0; width: 0; }
+@media (max-width: 40rem) {
+  .shot.dialogs .row { flex-direction: column; }
+  .shot.dialogs .row img, .shot.dialogs .row img:first-child, .shot.dialogs .row img:not(:first-child) { width: 100%; flex: none; }
+}
