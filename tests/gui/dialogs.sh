@@ -64,9 +64,11 @@ move_dialog () {
 # on Broadway the search field needs a click before it takes the keys
 SEARCH_FIELD=360,176
 
-# search_filter "<title>" <name>: opens it from Search Actions
+# search_filter "<title>" <name>: opens it from Search Actions, typing
+# search_text_of <name>. Enter takes the first hit, and the search matches
+# words of the tooltips too, so the text must find only this filter.
 search_filter () {
-    $cdp "$view" key:/ wait:1500 click:$SEARCH_FIELD wait:500 text:"$1" wait:1500 \
+    $cdp "$view" key:/ wait:1500 click:$SEARCH_FIELD wait:500 text:"$(search_text_of "$2")" wait:1500 \
       shot:"$gui_out/$2-search.png" key:Enter wait:6000 >/dev/null
     move_dialog || { fail "$2: no dialog for \"$1\""; return 1; }
     pass "$2: the dialog of \"$1\" opened"
@@ -79,6 +81,15 @@ title_of () {
         star-mask) echo "Star Mask" ;;
         star-reduce) echo "Reduce Stars" ;;
         star-color) echo "Star Colour" ;;
+    esac
+}
+
+# "Star Mask" also finds Star Colour and Reduce Stars (their tooltips say
+# "under a star mask"), and lists Star Colour first: search its own tooltip
+search_text_of () {
+    case $1 in
+        star-mask) echo "concentrated points of light" ;;
+        *) title_of "$1" ;;
     esac
 }
 
