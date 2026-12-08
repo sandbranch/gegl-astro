@@ -105,6 +105,20 @@ of the ring around them (our own idea; it needs a look on real images).
 On synthetic fields the star chroma goes up by exactly the set share and
 the sky's chroma moves by 0.2 % of its noise; 1.1 s on 24 megapixels.
 
+## Download
+
+[Release 0.1.0](https://github.com/sandbranch/gegl-astro/releases/tag/v0.1.0) has a build for Linux
+x86_64, [`gegl-astro-0.1.0-linux-x86_64.tar.gz`](https://github.com/sandbranch/gegl-astro/releases/download/v0.1.0/gegl-astro-0.1.0-linux-x86_64.tar.gz).
+Extract it into your home folder and restart GIMP:
+
+```sh
+tar -xzf gegl-astro-0.1.0-linux-x86_64.tar.gz -C ~
+```
+
+It was built on Ubuntu 26.04.1 LTS (x86_64) against GIMP 3.2.8 and GEGL
+0.4.72, for the native GIMP (not the Flatpak or Snap), and checked only
+there. On other systems, or to build it yourself, build from source as below.
+
 ## Build and install
 
 Needs GEGL 0.4.62 or newer and babl with their development files,
