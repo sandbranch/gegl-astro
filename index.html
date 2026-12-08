@@ -33,7 +33,7 @@
   as editable (non&#8209;destructive) filters under <b>Filters&nbsp;&gt;&nbsp;Astronomy</b>.</p>
   <p class="status"><span class="tag">work in progress</span> First version, 0.1.0.
   Five filters work and are tested on synthetic and real images and in GIMP's window;
-  more is planned. The binary release is not out yet: for now, <a href="#get">build it from source</a>.</p>
+  more is planned. <a href="#get">Download</a> the Linux x86_64 build of 0.1.0, or build it from source.</p>
 
   <figure class="sky">
 <!-- fig:sky -->
@@ -672,9 +672,19 @@
 
 <section id="get">
   <h2>Get it</h2>
-  <p class="status-box"><b>Release:</b> a binary for Linux x86_64 (0.1.0) is being
-  prepared and not published yet. Until it is, build from source as below.</p>
+  <p>Download release 0.1.0,
+  <a href="https://github.com/sandbranch/gegl-astro/releases/download/v0.1.0/gegl-astro-0.1.0-linux-x86_64.tar.gz"><code>gegl-astro-0.1.0-linux-x86_64.tar.gz</code></a>
+  (<a href="https://github.com/sandbranch/gegl-astro/releases/download/v0.1.0/SHA256SUMS">SHA256SUMS</a>,
+  <a href="https://github.com/sandbranch/gegl-astro/releases/tag/v0.1.0">release notes</a>),
+  extract it into your home folder and restart GIMP:</p>
+  <pre><code>tar -xzf gegl-astro-0.1.0-linux-x86_64.tar.gz -C ~</code></pre>
+  <p>That puts the filters in <code>~/.local/share/gegl-0.4/plug-ins/gegl-astro/</code>;
+  <code>INSTALL.txt</code> there says how to uninstall.</p>
+  <p class="status-box"><b>Platform:</b> built on Ubuntu 26.04.1 LTS (x86_64) against
+  GIMP 3.2.8 and GEGL 0.4.72, for the native GIMP (not the Flatpak or Snap), and
+  checked only there. On other systems, build from source as below.</p>
 
+  <p>Or build it from source:</p>
   <table class="needs">
     <caption>Requirements</caption>
     <tr><th>GIMP</th><td>GIMP 3, the native build (screenshots from 3.2.6). Not checked with the Flatpak or Snap.</td></tr>
